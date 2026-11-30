@@ -13,7 +13,13 @@ let php = null, win = null, baseUrl = '', cronTimer = null, quitting = false;
 
 const resDir = app.isPackaged ? process.resourcesPath : __dirname;
 const appDir = path.join(resDir, 'app');
-const dataDir = process.env.TELEMETRY_DATA_DIR || app.getPath('userData');
+// Portable copy (Telemetry-Portable.exe): everything is kept in a "TelemetryData" folder beside the
+// program, so it can live on a USB stick and leaves nothing behind on the computer it runs on.
+const portableDir = process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'TelemetryData') : null;
+if (portableDir) {
+  try { fs.mkdirSync(path.join(portableDir, 'app'), { recursive: true }); app.setPath('userData', path.join(portableDir, 'app')); } catch (e) { /* a read-only folder: fall back to the normal place */ }
+}
+const dataDir = process.env.TELEMETRY_DATA_DIR || (portableDir && fs.existsSync(portableDir) ? portableDir : app.getPath('userData'));
 
 function phpBinary() {
   if (process.env.TELEMETRY_PHP) return process.env.TELEMETRY_PHP;

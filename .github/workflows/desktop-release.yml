@@ -5,12 +5,18 @@
 name: Desktop release
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Also build the Mac apps
+        type: boolean
+        default: true
   push:
     tags: ['v*']
 permissions:
   contents: write
 jobs:
   mac:
+    if: github.event_name != 'workflow_dispatch' || inputs.mac
     runs-on: macos-latest
     strategy:
       matrix: { arch: [arm64, x64] }
@@ -128,6 +134,44 @@ jobs:
           $s = Get-AuthenticodeSignature desktop/dist/Telemetry-Setup.exe
           "$($s.Status): $($s.SignerCertificate.Subject)"
           if ($s.Status -ne 'Valid') { exit 1 }
+      # A single program that runs without installing and keeps its data in a folder beside itself.
+      - name: Build the portable version
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          npx --yes electron-builder@25 --win portable --x64 --prepackaged dist/Telemetry-win32-x64 --publish never `
+            --config.productName=Telemetry --config.appId=app.telemetry.desktop --config.win.icon=build/icon.ico `
+            --config.portable.artifactName=Telemetry-Portable.exe --config.directories.output=dist/portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item dist/portable/Telemetry-Portable.exe | ForEach-Object { "{0}  {1:N0} MB" -f $_.Name, ($_.Length / 1MB) }
+      - name: Sign the portable version
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\desktop\dist\portable\Telemetry-Portable.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Telemetry Portable
+      - name: Check the portable version's signature
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        shell: pwsh
+        run: |
+          foreach ($f in 'desktop/dist/portable/Telemetry-Portable.exe', 'desktop/dist/Telemetry-win32-x64/Telemetry.exe') {
+            $s = Get-AuthenticodeSignature $f
+            "$f  $($s.Status): $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { exit 1 }
+          }
+      - uses: actions/upload-artifact@v4
+        with: { name: Telemetry-Portable, path: desktop/dist/portable/Telemetry-Portable.exe, compression-level: 0 }
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path desktop/dist/Telemetry-win32-x64/* -DestinationPath Telemetry-windows-x64.zip
@@ -149,3 +193,4 @@ jobs:
           files: |
             *.zip
             Telemetry-Setup.exe
+            Telemetry-Portable.exe
