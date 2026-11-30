@@ -1,0 +1,8 @@
+node_modules/
+desktop/dist/
+desktop/php/
+desktop/app/plugin/
+*.zip
+.DS_Store
+*.sqlite
+*.log

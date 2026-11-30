@@ -1,0 +1,8 @@
+/* Loaded after the plugin's stylesheet: what differs when there is no WordPress frame around it. */
+:root { --tm-admin-bar: 0px; }
+@media (max-width: 782px) { :root { --tm-admin-bar: 0px; } }
+.tm-app { margin-left: 0; }
+@media (max-width: 782px) { .tm-app { margin-left: 0; } }
+/* Notices printed before the app frame are moved inside it by the plugin's script; until then, keep them off the rail. */
+#wpbody-content > .notice { margin-left: 90px; }
+.tm-tabs { overflow-y: hidden; }

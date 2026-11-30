@@ -1,0 +1,111 @@
+# Builds the desktop app for Windows and Mac, signs it, and attaches the zips to a release.
+# Run it from the Actions tab (Run workflow), or push a tag like v10.7.0.
+# It needs the secrets listed in docs/Signing.md. Without them the matching build is left unsigned.
+# NOT YET RUN: written from the tools' documentation. Expect to adjust it on the first run.
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    strategy:
+      matrix: { arch: [arm64, x64] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Put the plugin inside the app
+        run: mkdir -p desktop/app/plugin && cp -R plugin/telemetry.php plugin/includes plugin/views plugin/assets plugin/languages desktop/app/plugin/
+      - name: Install
+        working-directory: desktop
+        run: npm ci && node build/fetch-php.js darwin-${{ matrix.arch }}
+      - name: Import the signing certificate
+        if: env.MAC_CERT_P12 != ''
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          echo "$MAC_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p build "$RUNNER_TEMP/build.keychain"
+          security set-keychain-settings -lut 21600 "$RUNNER_TEMP/build.keychain"
+          security unlock-keychain -p build "$RUNNER_TEMP/build.keychain"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MAC_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$RUNNER_TEMP/build.keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k build "$RUNNER_TEMP/build.keychain"
+          security list-keychains -d user -s "$RUNNER_TEMP/build.keychain" login.keychain
+      - name: Build, sign and notarize
+        working-directory: desktop
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: node build/dist.js darwin-${{ matrix.arch }}
+      - name: Check the signature
+        if: env.APPLE_TEAM_ID != ''
+        env: { APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}' }
+        run: |
+          codesign --verify --deep --strict --verbose=2 desktop/dist/Telemetry-darwin-${{ matrix.arch }}/Telemetry.app
+          spctl --assess --type execute --verbose desktop/dist/Telemetry-darwin-${{ matrix.arch }}/Telemetry.app
+      - name: Zip
+        run: cd desktop/dist/Telemetry-darwin-${{ matrix.arch }} && ditto -c -k --keepParent Telemetry.app "$GITHUB_WORKSPACE/Telemetry-mac-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'Telemetry-mac-${{ matrix.arch }}', path: 'Telemetry-mac-${{ matrix.arch }}.zip' }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Put the plugin inside the app
+        shell: bash
+        run: mkdir -p desktop/app/plugin && cp -R plugin/telemetry.php plugin/includes plugin/views plugin/assets plugin/languages desktop/app/plugin/
+      - name: Install and build
+        working-directory: desktop
+        shell: bash
+        run: npm ci && node build/fetch-php.js win32-x64 && node build/dist.js win32-x64
+      # Signs Telemetry.exe and the bundled php.exe with Azure Artifact Signing (formerly Trusted Signing).
+      - name: Sign
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}\desktop\dist\Telemetry-win32-x64
+          files-folder-filter: exe
+          files-folder-recurse: true
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Telemetry
+      - name: Check the signature
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature desktop/dist/Telemetry-win32-x64/Telemetry.exe
+          "$($s.Status): $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid') { exit 1 }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path desktop/dist/Telemetry-win32-x64/* -DestinationPath Telemetry-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Telemetry-windows-x64, path: Telemetry-windows-x64.zip }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: '*.zip' }

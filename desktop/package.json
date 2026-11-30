@@ -1,0 +1,18 @@
+{
+  "name": "telemetry-desktop",
+  "productName": "Telemetry",
+  "version": "10.7.0",
+  "description": "Telemetry linear TV channel scheduler, as a desktop app",
+  "main": "main.js",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "start": "electron .",
+    "fetch-php": "node build/fetch-php.js",
+    "dist": "node build/dist.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.0",
+    "extract-zip": "^2.0.1"
+  }
+}
