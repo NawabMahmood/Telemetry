@@ -94,9 +94,46 @@ jobs:
           $s = Get-AuthenticodeSignature desktop/dist/Telemetry-win32-x64/Telemetry.exe
           "$($s.Status): $($s.SignerCertificate.Subject)"
           if ($s.Status -ne 'Valid') { exit 1 }
+      # One file to hand out: Telemetry-Setup.exe installs the app, adds shortcuts and an Uninstall entry.
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y; }
+          $version = (Get-Content desktop/package.json | ConvertFrom-Json).version
+          & $iscc "/DAppVersion=$version" desktop\build\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item desktop\dist\Telemetry-Setup.exe | ForEach-Object { "{0}  {1:N0} MB" -f $_.Name, ($_.Length / 1MB) }
+      - name: Sign the installer
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE }}
+          files: ${{ github.workspace }}\desktop\dist\Telemetry-Setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Telemetry Setup
+      - name: Check the installer's signature
+        if: env.AZURE_CLIENT_ID != ''
+        env: { AZURE_CLIENT_ID: '${{ secrets.AZURE_CLIENT_ID }}' }
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature desktop/dist/Telemetry-Setup.exe
+          "$($s.Status): $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid') { exit 1 }
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path desktop/dist/Telemetry-win32-x64/* -DestinationPath Telemetry-windows-x64.zip
+      # The installer is uploaded as it is. GitHub wraps every artifact in a zip when you download it from a run.
+      - uses: actions/upload-artifact@v4
+        with: { name: Telemetry-Setup, path: desktop/dist/Telemetry-Setup.exe, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         with: { name: Telemetry-windows-x64, path: Telemetry-windows-x64.zip }
 
@@ -108,4 +145,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { merge-multiple: true }
       - uses: softprops/action-gh-release@v2
-        with: { files: '*.zip' }
+        with:
+          files: |
+            *.zip
+            Telemetry-Setup.exe

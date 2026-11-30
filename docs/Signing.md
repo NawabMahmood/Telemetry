@@ -54,6 +54,9 @@ it; the notice then names you as the publisher instead of "Unknown publisher".
 
 ## Running it
 
+The Windows build also makes `Telemetry-Setup.exe`, a single signed installer (built with Inno Setup
+from `desktop/build/installer.iss`). That is the file to give people.
+
 Actions tab > Desktop release > Run workflow. The signed zips appear as artifacts of the run.
 Pushing a tag such as `v10.7.0` also attaches them to a GitHub release.
 
