@@ -46,6 +46,10 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="whats-new">
             <h2>What's new</h2>
+            <h3>10.7.1</h3>
+            <ul>
+                <li>The preview player's clock no longer changes width as it counts, which made the text under the player grow and shrink and the page scrollbar appear and disappear. Its digits are now equal width, each status line stays on one line, and the page always keeps room for its scrollbar.</li>
+            </ul>
             <h3>10.7</h3>
             <ul>
                 <li><strong>Setup wizard.</strong> The first screen asks four questions (name, your video links, how often the lineup repeats, what plays in gaps) and builds a working channel, with the first block filled in.</li>

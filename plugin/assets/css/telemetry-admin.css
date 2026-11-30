@@ -867,7 +867,13 @@ body.toplevel_page_xmltv-generator #wpfooter a { color: var(--tm-accent); }
 .tm #tm-lib-asset-form .tm-box-head a.tm-help { flex: 0 0 auto; margin-left: auto; text-decoration: none; color: var(--tm-accent); }
 
 /* Day editor: preview player and its playhead on the timeline */
-.tm-dplayer-now { margin-top: 10px; font-size: 12px; color: var(--tm-muted); line-height: 1.45; min-height: 34px; }
+/* The player's clock ticks every second. Equal-width digits and one-line text keep it from changing
+   size as it counts, which used to nudge the layout and make the page scrollbar flicker. */
+.tm-dplayer-now { margin-top: 10px; font-size: 12px; color: var(--tm-muted); line-height: 1.45; min-height: 54px; font-variant-numeric: tabular-nums; }
+.tm-dplayer-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-dplayer-now .is-note { display: block; }
+.tm-live-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#telemetry-live-meta { min-height: 74px; }
 .tm-dplayer-now strong { display: block; font-size: 13px; color: var(--tm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-dplayer-now .is-note { color: var(--tm-warn-ink); }
 .tm-dplayer-ctl { display: flex; gap: 6px; margin-top: 8px; }
@@ -1370,3 +1376,7 @@ body.tm-day-dragging, body.tm-day-dragging * { cursor: grabbing !important; -web
 .tm-help-video { margin: 10px 0 16px; max-width: 760px; }
 .tm-help-video video { display: block; width: 100%; height: auto; border: 1px solid var(--tm-line-strong); border-radius: var(--tm-radius); background: #000; }
 .tm-help-video figcaption { font-size: 12.5px; color: var(--tm-muted); margin-top: 5px; }
+
+/* Keep room for the page scrollbar at all times, so content that grows or shrinks by a line can't make
+   the scrollbar appear and vanish (which shifts the whole page sideways each time). */
+html:has(> body.toplevel_page_xmltv-generator) { scrollbar-gutter: stable; }

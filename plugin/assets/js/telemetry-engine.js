@@ -568,10 +568,10 @@
                 metaDiv.style.display = 'block';
                 metaDiv.innerHTML = `
                     <div style="font-size: 11px; font-weight: 700; color: var(--tel-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Now Playing (Item ${index + 1} of ${playlistQueue.length})</div>
-                    <div style="font-size: 14px; font-weight: 700; color: var(--tel-text-main); margin-bottom: 6px; line-height: 1.3;">${escapeHtml(title)}</div>
+                    <div style="font-size: 14px; font-weight: 700; color: var(--tel-text-main); margin-bottom: 6px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--tel-border); padding-top: 8px; margin-top: 8px;">
-                        <div style="font-size: 11px; font-weight: 600; color: var(--tel-primary);">Item ${window.formatDuration(duration)}</div>
-                        <div style="font-size: 11px; font-weight: 700; color: var(--tel-danger);" id="telemetry-live-countdown">Remaining ${window.formatDuration(playlistTotalDuration - playlistElapsedDuration)}</div>
+                        <div class="tm-live-num" style="font-size: 11px; font-weight: 600; color: var(--tel-primary);">Item ${window.formatDuration(duration)}</div>
+                        <div class="tm-live-num" style="font-size: 11px; font-weight: 700; color: var(--tel-danger);" id="telemetry-live-countdown">Remaining ${window.formatDuration(playlistTotalDuration - playlistElapsedDuration)}</div>
                     </div>
                 `;
             }

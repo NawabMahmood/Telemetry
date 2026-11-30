@@ -1213,7 +1213,7 @@
             active = false; cur = null;
             head.hidden = true;
             el.track.querySelectorAll('.tm-dblk.is-playing').forEach((b) => b.classList.remove('is-playing'));
-            setNow(esc(message || 'Nothing is playing.') + (note ? '<br>' : ''));
+            setNow(esc(message || 'Nothing is playing.'));
             note = '';
             setPlayBtn();
         }
@@ -1239,8 +1239,8 @@
             if (!cur) return;
             const list = entries();
             const nx = list.find((x) => x.s >= cur.e && playable(x));
-            setNow('<strong>' + esc(cur.title) + '</strong>' + esc(clock(cur.s) + ' – ' + clock(cur.e) + ' · ' + tc(Math.max(0, at - cur.s)) + ' of ' + tc(cur.e - cur.s))
-                + (nx ? '<br>Next: ' + esc(nx.title) + ' at ' + esc(clock(nx.s)) : '<br>Last item of the day') + (note ? '<br>' : ''));
+            setNow('<strong>' + esc(cur.title) + '</strong><span class="tm-dplayer-line">' + esc(clock(cur.s) + ' – ' + clock(cur.e) + ' · ' + tc(Math.max(0, at - cur.s)) + ' of ' + tc(cur.e - cur.s)) + '</span>'
+                + '<span class="tm-dplayer-line">' + (nx ? 'Next: ' + esc(nx.title) + ' at ' + esc(clock(nx.s)) : 'Last item of the day') + '</span>');
         }
 
         // Starts the entry airing at (or first after) `t`, opened at the matching offset.
