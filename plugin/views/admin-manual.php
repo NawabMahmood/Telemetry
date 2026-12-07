@@ -46,6 +46,12 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="whats-new">
             <h2>What's new</h2>
+            <h3>10.8</h3>
+            <ul>
+                <li><strong>The Streaming Idiot look.</strong> Telemetry now wears the Streaming Idiot style guide by default: a dark navy stage, orange for actions, Syne headlines with Inter for everything else, pill buttons, and the orange-pink-purple gradient along the top of each screen. It follows the Light, Dark or System switch: dark is the navy stage, light keeps the navy frame around white reading areas.</li>
+                <li>The earlier look is still there as <em>Standard</em>, with the other themes, in the theme menu and in Settings. If you had already picked a theme, it stays as you chose.</li>
+                <li>The fonts ship with Telemetry, so nothing is loaded from outside.</li>
+            </ul>
             <h3>10.7.1</h3>
             <ul>
                 <li>The preview player's clock no longer changes width as it counts, which made the text under the player grow and shrink and the page scrollbar appear and disappear. Its digits are now equal width, each status line stays on one line, and the page always keeps room for its scrollbar.</li>

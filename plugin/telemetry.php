@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Telemetry (v9 OO Engine)
  * Description: Enterprise EPG scheduling tool. Manage channels, export M3U8s/XML/CSV via direct admin-ajax handlers, and utilize the TV Guide EPG Matrix Grid, Interstitial Rotation Pool, and Pre-Flight console.
- * Version: 10.7.1
+ * Version: 10.8.0
  * Author: StreamingIdiot
  * Requires at least: 5.8
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'TELEMETRY_VERSION', '10.7.1' );
+define( 'TELEMETRY_VERSION', '10.8.0' );
 define( 'TELEMETRY_DB_VERSION', 5 );   // raise when the tables or stored data change; see telemetry_maybe_upgrade()
 define( 'TELEMETRY_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TELEMETRY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

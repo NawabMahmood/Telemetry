@@ -20,7 +20,8 @@ class Telemetry_Admin {
     const MAX_BLOCK_HRS = 168;
     const THEME_META    = 'telemetry_theme';           // user meta: light | dark (no value = match system)
     const THEMES        = [ 'system', 'light', 'dark' ];
-    const SKIN_META     = 'telemetry_skin';            // user meta: one of skins(), or no value for Standard
+    const SKIN_META     = 'telemetry_skin';            // user meta: one of skins(), 'standard', or no value for the default
+    const DEFAULT_SKIN  = 'streamingidiot';            // the look a person gets until they choose another
     const SCREEN_ID     = 'toplevel_page_xmltv-generator';
 
     /** The current user's color theme: light, dark, or system (the default). */
@@ -66,7 +67,7 @@ class Telemetry_Admin {
             $theme = sanitize_key( wp_unslash( $_POST['tm_mode'] ?? 'system' ) );
             if ( in_array( $theme, self::THEMES, true ) ) { if ( $theme === 'system' ) delete_user_meta( $uid, self::THEME_META ); else update_user_meta( $uid, self::THEME_META, $theme ); }
             $skin = sanitize_key( wp_unslash( $_POST['tm_skin'] ?? 'standard' ) );
-            if ( isset( self::skins()[ $skin ] ) ) update_user_meta( $uid, self::SKIN_META, $skin ); else delete_user_meta( $uid, self::SKIN_META );
+            update_user_meta( $uid, self::SKIN_META, isset( self::skins()[ $skin ] ) ? $skin : 'standard' );
             // Guidance (tips per user, suggestions for everyone)
             $coach = Telemetry_Coach::state();
             $coach['off'] = empty( $_POST['tm_tips'] );
@@ -163,7 +164,9 @@ class Telemetry_Admin {
         static $skins = null;
         if ( $skins === null ) {
             $f = TELEMETRY_PLUGIN_DIR . 'includes/skins.php';
-            $skins = is_readable( $f ) ? (array) include $f : [];
+            // Telemetry's own theme first, then the ones carried over from StreamScope.
+            $skins = [ 'streamingidiot' => [ 'label' => 'Streaming Idiot', 'scheme' => '', 'swatch' => [ '#0e1030', '#191d4a', '#fb923c' ] ] ]
+                + ( is_readable( $f ) ? (array) include $f : [] );
         }
         return $skins;
     }
@@ -171,7 +174,9 @@ class Telemetry_Admin {
     /** The user's theme: a key of skins(), or '' for Standard. */
     public static function skin_pref( $user_id = 0 ) {
         $v = (string) get_user_meta( $user_id ?: get_current_user_id(), self::SKIN_META, true );
-        return isset( self::skins()[ $v ] ) ? $v : '';
+        if ( $v === 'standard' ) return '';                                  // chosen on purpose
+        if ( isset( self::skins()[ $v ] ) ) return $v;
+        return isset( self::skins()[ self::DEFAULT_SKIN ] ) ? self::DEFAULT_SKIN : '';   // nothing chosen yet
     }
 
     /** AJAX: saves the top-bar theme choice for the current user. Nonce `telemetry_theme`. */
@@ -180,7 +185,7 @@ class Telemetry_Admin {
         if ( ! current_user_can( self::CAP ) ) wp_send_json_error( 'Unauthorized', 403 );
         if ( isset( $_POST['skin'] ) ) {   // a StreamScope theme, or "standard" to go back
             $skin = sanitize_key( wp_unslash( $_POST['skin'] ) );
-            if ( $skin === 'standard' || $skin === '' ) delete_user_meta( get_current_user_id(), self::SKIN_META );
+            if ( $skin === 'standard' || $skin === '' ) update_user_meta( get_current_user_id(), self::SKIN_META, 'standard' );
             elseif ( isset( self::skins()[ $skin ] ) ) update_user_meta( get_current_user_id(), self::SKIN_META, $skin );
             else wp_send_json_error( 'Unknown theme', 400 );
             wp_send_json_success( [ 'skin' => $skin ] );
@@ -218,6 +223,7 @@ class Telemetry_Admin {
 
         wp_enqueue_style( 'telemetry-admin-css', TELEMETRY_PLUGIN_URL . 'assets/css/telemetry-admin.css', [], $ver( 'assets/css/telemetry-admin.css' ) );
         wp_enqueue_style( 'telemetry-skins-css', TELEMETRY_PLUGIN_URL . 'assets/css/telemetry-skins.css', [ 'telemetry-admin-css' ], $ver( 'assets/css/telemetry-skins.css' ) );
+        wp_enqueue_style( 'telemetry-skin-si-css', TELEMETRY_PLUGIN_URL . 'assets/css/telemetry-skin-si.css', [ 'telemetry-skins-css' ], $ver( 'assets/css/telemetry-skin-si.css' ) );
 
         wp_register_script( 'telemetry-engine-js', TELEMETRY_PLUGIN_URL . 'assets/js/telemetry-engine.js', [ 'jquery-core', 'telemetry-select2' ], $ver( 'assets/js/telemetry-engine.js' ), true );
         wp_localize_script( 'telemetry-engine-js', 'telemetryData', [

@@ -41,13 +41,14 @@ telemetry_app_open( 'settings', [ 'title' => 'Settings', 'active' => $key ] );
                             <div class="tm-set-label"><label for="tm-set-skin">Theme</label><span class="tm-hint">The colors, font and background of every Telemetry screen.</span></div>
                             <div class="tm-set-control">
                                 <select id="tm-set-skin" name="tm_skin">
+                                    <?php $tm_si = array_slice( $skins, 0, 1, true ); foreach ( $tm_si as $sk => $s ) : ?><option value="<?php echo esc_attr( $sk ); ?>" <?php selected( $skin, $sk ); ?>><?php echo esc_html( $s['label'] ); ?> (default)</option><?php endforeach; ?>
                                     <option value="standard" <?php selected( $skin, '' ); ?>>Standard</option>
-                                    <?php foreach ( $skins as $sk => $s ) : ?><option value="<?php echo esc_attr( $sk ); ?>" <?php selected( $skin, $sk ); ?>><?php echo esc_html( $s['label'] ); ?></option><?php endforeach; ?>
+                                    <?php foreach ( array_slice( $skins, 1, null, true ) as $sk => $s ) : ?><option value="<?php echo esc_attr( $sk ); ?>" <?php selected( $skin, $sk ); ?>><?php echo esc_html( $s['label'] ); ?></option><?php endforeach; ?>
                                 </select>
                             </div>
                         </div>
                         <div class="tm-set-row">
-                            <div class="tm-set-label"><span class="tm-label" id="tm-set-mode-l">Light or dark</span><span class="tm-hint">Applies to the Standard theme. The other themes set their own.</span></div>
+                            <div class="tm-set-label"><span class="tm-label" id="tm-set-mode-l">Light or dark</span><span class="tm-hint">Applies to the Streaming Idiot and Standard themes. The other themes set their own.</span></div>
                             <div class="tm-set-control tm-set-radios" role="radiogroup" aria-labelledby="tm-set-mode-l">
                                 <?php foreach ( [ 'light' => 'Light', 'dark' => 'Dark', 'system' => 'Match my device' ] as $mv => $ml ) : ?>
                                     <label><input type="radio" name="tm_mode" value="<?php echo esc_attr( $mv ); ?>" <?php checked( $mode, $mv ); ?>> <?php echo esc_html( $ml ); ?></label>

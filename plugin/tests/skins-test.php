@@ -24,5 +24,14 @@ foreach ( $skins as $name => $s ) {
     t( ( $s['scheme'] === 'dark' ) === ( $lum( $tok['--tm-surface'] ) < 0.2 ), "$name: its scheme matches its panels" );
 }
 t( strpos( $css, '<' ) === false && stripos( $css, 'javascript:' ) === false && stripos( $css, '@import' ) === false && stripos( $css, 'expression(' ) === false && ! preg_match( '/url\(\s*(?!["\']?data:image\/svg\+xml)/i', $css ), 'the stylesheet pulls in nothing from outside (only inline SVG patterns)' );
+// The Streaming Idiot theme: both halves, bundled fonts, nothing from outside.
+$si = preg_replace( '~/\*.*?\*/~s', '', file_get_contents( __DIR__ . '/../assets/css/telemetry-skin-si.css' ) );
+t( strpos( $si, 'body.tm-skin-streamingidiot.tm-theme-dark {' ) !== false && strpos( $si, 'body.tm-skin-streamingidiot.tm-theme-light {' ) !== false && substr_count( $si, 'body.tm-skin-streamingidiot.tm-theme-system {' ) >= 2, 'the Streaming Idiot theme has a dark and a light half, and follows the system setting' );
+t( strpos( $si, '--tm-canvas: #0e1030' ) !== false && strpos( $si, '--tm-surface: #191d4a' ) !== false && strpos( $si, '#fd8338' ) !== false && strpos( $si, '#db3aa1' ) !== false && strpos( $si, '#8c2ce9' ) !== false, 'it uses the style guide\'s navy stage and brand gradient' );
+preg_match_all( '~url\("([^"]+)"\)~', $si, $m );
+$missing = array_filter( $m[1], function ( $u ) { return strpos( $u, '../vendor/' ) !== 0 || ! file_exists( __DIR__ . '/../assets/css/' . $u ); } );
+t( count( $m[1] ) === 7 && ! $missing, 'its seven font files ship with the plugin', implode( ' ', $missing ) );
+t( stripos( $si, 'http' ) === false && stripos( $si, '@import' ) === false, 'it loads nothing from outside' );
+
 echo "$p passed, $f failed\n";
 exit( $f ? 1 : 0 );

@@ -111,7 +111,8 @@ if ( ! function_exists( 'telemetry_app_open' ) ) {
         $skins   = Telemetry_Admin::skins();
         if ( ! $skins ) return;
         $current = Telemetry_Admin::skin_pref();
-        $rows    = [ 'standard' => [ 'label' => 'Standard', 'scheme' => '', 'swatch' => [ '#eef0f8', '#ffffff', '#2f54eb' ] ] ] + $skins;
+        // Streaming Idiot (the default) first, then Standard, then the rest.
+        $rows    = array_slice( $skins, 0, 1, true ) + [ 'standard' => [ 'label' => 'Standard', 'scheme' => '', 'swatch' => [ '#eef0f8', '#ffffff', '#2f54eb' ] ] ] + array_slice( $skins, 1, null, true );
         ?>
         <fieldset class="tm-skins">
             <legend>Theme</legend>
@@ -124,7 +125,7 @@ if ( ! function_exists( 'telemetry_app_open' ) ) {
                     </label>
                 <?php endforeach; ?>
             </div>
-            <p class="tm-skin-note">Standard follows the Light, Dark or System switch above. The others set their own colors.</p>
+            <p class="tm-skin-note">Streaming Idiot and Standard follow the Light, Dark or System switch above. The others set their own colors.</p>
         </fieldset>
         <?php
     }
