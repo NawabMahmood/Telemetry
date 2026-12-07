@@ -13,7 +13,7 @@ const targets = process.argv.slice(2).length ? process.argv.slice(2) : ['win32-x
       dir: root, out: path.join(root, 'dist'), overwrite: true, platform, arch,
       name: 'Telemetry', appBundleId: 'app.telemetry.desktop', appCategoryType: 'public.app-category.video',
       icon: fs.existsSync(icon + '.png') ? icon : undefined, asar: true, prune: true,
-      ignore: [/^\/app($|\/)/, /^\/php($|\/)/, /^\/php-dl($|\/)/, /^\/dist($|\/)/, /^\/build($|\/)/, /^\/README/],
+      ignore: [/^\/app($|\/)/, /^\/php($|\/)/, /^\/php-dl($|\/)/, /^\/dist($|\/)/, /^\/build($|\/)/, /^\/tools($|\/)/, /^\/README/],
       extraResource: [path.join(root, 'app'), phpDir],
       // Mac signing and notarizing: only on a Mac, and only when the Apple details are in the environment
       // (see docs/Signing.md). Without them the app is built unsigned, as before.

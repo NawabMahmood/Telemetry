@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src file:; img-src data:">
+<title>Telemetry is starting</title>
+<style>
+  /* The start-up window: the Streaming Idiot stage (navy, one bright signal) with the app icon and wordmark. */
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: radial-gradient(ellipse 120% 90% at 85% -20%, #1f2560, #0e1030 62%); color: #fff; font-family: "Inter", "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; -webkit-app-region: drag; cursor: default; }
+  body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #fd8338, #db3aa1 52%, #8c2ce9); }
+  .mark { display: flex; align-items: center; gap: 18px; }
+  .mark svg { width: 84px; height: 84px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45)); }
+  h1 { margin: 0; font: 800 40px/1 "Syne", "Inter", "Segoe UI", sans-serif; letter-spacing: -0.02em; }
+  .by { margin-top: 9px; font-size: 9px; font-weight: 700; letter-spacing: .26em; color: #9591ac; }
+  .load { width: 300px; margin-top: 34px; }
+  .track { height: 6px; border-radius: 3px; background: #2a2e58; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 3px; background: #fb923c; transition: width .18s linear; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; font-size: 12.5px; color: #d4d1e6; }
+  .pct { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .ver { position: absolute; right: 14px; bottom: 10px; font-size: 10.5px; color: #9591ac; }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="mark">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+      <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa24a"/><stop offset="1" stop-color="#f1592a"/></linearGradient></defs>
+      <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+      <circle cx="128" cy="120" r="76" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="14"/>
+      <path d="M128 44 A76 76 0 0 1 199 147" fill="none" stroke="#14183c" stroke-width="14" stroke-linecap="round"/>
+      <path d="M106 82 L170 120 L106 158 Z" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+      <rect x="62" y="204" width="44" height="22" rx="6" fill="#ffffff" fill-opacity=".92"/>
+      <rect x="113" y="204" width="30" height="22" rx="6" fill="#14183c"/>
+      <rect x="150" y="204" width="36" height="22" rx="6" fill="#ffffff" fill-opacity=".92"/>
+    </svg>
+    <div><h1>Telemetry</h1><div class="by">BY STREAMING IDIOT</div></div>
+  </div>
+  <div class="load" role="progressbar" aria-label="Starting Telemetry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="row"><span id="step">Starting…</span><span class="pct" id="pct">0%</span></div>
+  </div>
+  <div class="ver" id="ver"></div>
+<script>
+  // The app reports each real start-up step with setProgress(percent, text). Between reports the bar
+  // creeps toward the next step, so it never sits still, but it only reaches a step once that step is done.
+  var q = new URLSearchParams(location.search), shown = 0, target = 5, ceiling = 18, timer = null;
+  if (q.get('v')) document.getElementById('ver').textContent = 'Version ' + q.get('v');
+  if (q.get('fonts')) {   // the fonts that ship with the app; without them the system font is used
+    var st = document.createElement('style'), f = q.get('fonts');
+    st.textContent = '@font-face{font-family:"Syne";font-weight:800;src:url("' + f + '/syne/syne-latin-800-normal.woff2") format("woff2")}'
+      + '@font-face{font-family:"Inter";font-weight:400;src:url("' + f + '/inter/inter-latin-400-normal.woff2") format("woff2")}'
+      + '@font-face{font-family:"Inter";font-weight:700;src:url("' + f + '/inter/inter-latin-700-normal.woff2") format("woff2")}';
+    document.head.appendChild(st);
+  }
+  function paint() {
+    var n = Math.round(shown);
+    document.getElementById('fill').style.width = n + '%';
+    document.getElementById('pct').textContent = n + '%';
+    document.getElementById('bar').setAttribute('aria-valuenow', n);
+  }
+  function tick() {
+    if (shown < target) shown = Math.min(target, shown + Math.max(1, (target - shown) * 0.25));   // catch up to a finished step
+    else if (shown < ceiling - 1) shown += 0.15;                                                   // creep while the next one runs
+    paint();
+  }
+  window.setProgress = function (pct, text, next) {
+    target = Math.max(target, Math.min(100, pct));
+    ceiling = Math.max(target, Math.min(100, next || target));
+    if (text) document.getElementById('step').textContent = text;
+    if (target >= 100) { shown = 100; paint(); }
+  };
+  timer = setInterval(tick, 60); paint();
+</script>
+</body>
+</html>

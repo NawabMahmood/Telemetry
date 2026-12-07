@@ -9,7 +9,7 @@ const path = require('path');
 const HOST = '127.0.0.1';
 const FIRST_PORT = 47600;
 const KEY = crypto.randomBytes(24).toString('hex');
-let php = null, win = null, baseUrl = '', cronTimer = null, quitting = false;
+let php = null, win = null, splash = null, baseUrl = '', cronTimer = null, quitting = false;
 
 const resDir = app.isPackaged ? process.resourcesPath : __dirname;
 const appDir = path.join(resDir, 'app');
@@ -118,9 +118,31 @@ function runCron() {
 
 function isLocal(url) { return url.startsWith(baseUrl + '/') || url === baseUrl; }
 
-function createWindow() {
+/* ---- the start-up window ----
+   A small window with the icon, the wordmark and a progress bar, shown the moment the app starts and
+   closed when the main window has finished loading. Each step below is a real one, reported as it completes. */
+const splashShownAt = Date.now();
+function createSplash() {
+  splash = new BrowserWindow({
+    width: 520, height: 320, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    center: true, show: false, skipTaskbar: false, backgroundColor: '#0e1030', title: 'Telemetry is starting',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  splash.setMenuBarVisibility(false);
+  const fonts = path.join(appDir, 'plugin', 'assets', 'vendor');
+  splash.loadFile(path.join(__dirname, 'splash.html'), { query: { v: require('./package.json').version, fonts: fs.existsSync(fonts) ? require('url').pathToFileURL(fonts).href : '' } });
+  splash.once('ready-to-show', () => { if (splash) splash.show(); });
+  splash.on('closed', () => { splash = null; });
+}
+function progress(pct, text, next) {
+  if (!splash || splash.isDestroyed()) return;
+  splash.webContents.executeJavaScript('window.setProgress && window.setProgress(' + Number(pct) + ', ' + JSON.stringify(text || '') + ', ' + Number(next || pct) + ')').catch(() => {});
+}
+function closeSplash() { if (splash && !splash.isDestroyed()) splash.close(); splash = null; }
+
+function createWindow(withSplash) {
   win = new BrowserWindow({
-    width: 1440, height: 940, minWidth: 1000, minHeight: 640, title: 'Telemetry', backgroundColor: '#f4f5f7',
+    width: 1440, height: 940, minWidth: 1000, minHeight: 640, title: 'Telemetry', backgroundColor: '#0e1030', show: !withSplash,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -133,7 +155,23 @@ function createWindow() {
     if (!isLocal(url)) { e.preventDefault(); shell.openExternal(url); }
   });
   win.on('page-title-updated', (e) => e.preventDefault());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; closeSplash(); });
+  if (withSplash) {
+    // Show the main window only once its first screen has drawn, then take the start-up window away.
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || !win) return;
+      revealed = true;
+      progress(100, 'Ready');
+      const wait = Math.max(350, 1200 - (Date.now() - splashShownAt));   // long enough to be seen, never a flash
+      setTimeout(() => { if (win) { win.show(); win.focus(); } closeSplash(); }, wait);
+    };
+    win.webContents.once('did-start-loading', () => progress(72, 'Loading the screens', 96));
+    win.webContents.once('dom-ready', () => progress(90, 'Almost there', 99));
+    win.webContents.once('did-finish-load', reveal);
+    win.webContents.once('did-fail-load', reveal);
+    setTimeout(reveal, 20000);   // never leave the app hidden behind a stuck start-up window
+  }
   win.loadURL(baseUrl + '/');
 }
 
@@ -197,16 +235,20 @@ function buildMenu() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', () => { if (win && win.isVisible()) { if (win.isMinimized()) win.restore(); win.focus(); } else if (splash) splash.focus(); });
   app.whenReady().then(async () => {
     try {
+      createSplash();
+      progress(8, 'Starting the built-in server', 45);
       await startServer();
+      progress(48, 'Opening your schedules', 68);
       await session.defaultSession.cookies.set({ url: baseUrl, name: 'tm_key', value: KEY, httpOnly: true, sameSite: 'strict' });
       buildMenu();
-      createWindow();
+      createWindow(true);
       setTimeout(runCron, 60 * 1000);
       cronTimer = setInterval(runCron, 60 * 60 * 1000);
     } catch (err) {
+      closeSplash();
       dialog.showErrorBox('Telemetry could not start', String(err && err.message ? err.message : err));
       app.quit();
     }

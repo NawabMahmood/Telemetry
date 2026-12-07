@@ -145,7 +145,8 @@ jobs:
         run: |
           npx --yes electron-builder@25 --win portable --x64 --prepackaged dist/Telemetry-win32-x64 --publish never `
             --config.productName=Telemetry --config.appId=app.telemetry.desktop --config.win.icon=build/icon.ico `
-            --config.portable.artifactName=Telemetry-Portable.exe --config.directories.output=dist/portable
+            --config.portable.artifactName=Telemetry-Portable.exe --config.portable.splashImage=build/splash.bmp `
+            --config.directories.output=dist/portable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Item dist/portable/Telemetry-Portable.exe | ForEach-Object { "{0}  {1:N0} MB" -f $_.Name, ($_.Length / 1MB) }
       - name: Sign the portable version

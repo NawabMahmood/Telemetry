@@ -46,6 +46,10 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="whats-new">
             <h2>What's new</h2>
+            <h3>10.8.2</h3>
+            <ul>
+                <li><strong>A start-up window in the desktop app.</strong> As soon as you open Telemetry, a small window shows the icon and name with a progress bar and percentage, so you can see it is starting. It follows the real steps (starting the built-in server, opening your schedules, loading the screens) and gives way to the main window when everything is ready. The portable version also shows a still picture while it unpacks itself.</li>
+            </ul>
             <h3>10.8.1</h3>
             <ul>
                 <li><strong>New app icon.</strong> Drawn the same way as the StreamScope icon so the apps look like a family: a rounded square, a play triangle inside a ring, and a row of marks underneath. Telemetry's is orange, its ring is a day dial, and the marks are a lineup. It appears on the desktop app, the installer and in the corner of the side rail.</li>
