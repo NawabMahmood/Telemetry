@@ -10,6 +10,10 @@ on:
         description: Also build the Mac apps
         type: boolean
         default: true
+      release:
+        description: Publish the result as a GitHub release (tagged v + the version in desktop/package.json)
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 permissions:
@@ -182,7 +186,8 @@ jobs:
         with: { name: Telemetry-windows-x64, path: Telemetry-windows-x64.zip }
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs for a pushed version tag, or when a manual run ticks "Publish the result as a GitHub release".
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.release) }}
     needs: [mac, windows]
     runs-on: ubuntu-latest
     steps:
@@ -193,12 +198,16 @@ jobs:
       # The WordPress plugin, zipped the way WordPress expects: one folder named Telemetry.
       - name: Zip the WordPress plugin
         run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="v$(node -p "require('./src/desktop/package.json').version")"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           mkdir -p pkg && cp -R src/plugin pkg/Telemetry && rm -rf pkg/Telemetry/tests
-          (cd pkg && zip -qr "../Telemetry-WordPress-plugin-${GITHUB_REF_NAME#v}.zip" Telemetry)
+          (cd pkg && zip -qr "../Telemetry-WordPress-plugin-${TAG#v}.zip" Telemetry)
           ls -la *.zip *.exe
       - uses: softprops/action-gh-release@v2
         with:
-          name: Telemetry ${{ github.ref_name }}
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Telemetry ${{ env.TAG }}
           body: |
             ## Downloads
 
