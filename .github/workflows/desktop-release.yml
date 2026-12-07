@@ -186,10 +186,35 @@ jobs:
     needs: [mac, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { path: src }
       - uses: actions/download-artifact@v4
         with: { merge-multiple: true }
+      # The WordPress plugin, zipped the way WordPress expects: one folder named Telemetry.
+      - name: Zip the WordPress plugin
+        run: |
+          mkdir -p pkg && cp -R src/plugin pkg/Telemetry && rm -rf pkg/Telemetry/tests
+          (cd pkg && zip -qr "../Telemetry-WordPress-plugin-${GITHUB_REF_NAME#v}.zip" Telemetry)
+          ls -la *.zip *.exe
       - uses: softprops/action-gh-release@v2
         with:
+          name: Telemetry ${{ github.ref_name }}
+          body: |
+            ## Downloads
+
+            | File | What it is |
+            |---|---|
+            | `Telemetry-Setup.exe` | Windows installer. Signed. The one most people want. |
+            | `Telemetry-Portable.exe` | Windows, no install: runs from any folder or a USB stick and keeps its data beside itself. Signed. |
+            | `Telemetry-windows-x64.zip` | Windows, the app as a folder of files. Signed. |
+            | `Telemetry-mac-arm64.zip` | Mac with Apple silicon (M1 and later). Not signed. |
+            | `Telemetry-mac-x64.zip` | Mac with an Intel chip. Not signed. |
+            | `Telemetry-WordPress-plugin-*.zip` | The WordPress plugin: upload under Plugins > Add New. |
+
+            The Mac apps are not signed yet. After moving `Telemetry.app` to Applications, run
+            `xattr -cr /Applications/Telemetry.app` in Terminal once, then open it normally.
+
+            What changed in each version is under Help > What's new inside the app.
           files: |
             *.zip
             Telemetry-Setup.exe
