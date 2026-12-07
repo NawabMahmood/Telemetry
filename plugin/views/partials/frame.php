@@ -36,7 +36,7 @@ if ( ! function_exists( 'telemetry_app_open' ) ) {
 <div class="tm tm-app" data-screen="<?php echo esc_attr( $screen ); ?>">
     <nav class="tm-rail" aria-label="Telemetry">
         <a class="tm-brand" href="<?php echo esc_url( add_query_arg( 'view', 'home', $base ) ); ?>" title="Telemetry home">
-            <span class="tm-brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <img class="tm-brand-icon" src="<?php echo esc_url( TELEMETRY_PLUGIN_URL . 'assets/img/telemetry-icon.svg' ); ?>" width="30" height="30" alt="">
             <span class="screen-reader-text">Telemetry</span>
         </a>
         <?php foreach ( $views as $key => $v ) : ?>

@@ -46,6 +46,10 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="whats-new">
             <h2>What's new</h2>
+            <h3>10.8.1</h3>
+            <ul>
+                <li><strong>New app icon.</strong> Drawn the same way as the StreamScope icon so the apps look like a family: a rounded square, a play triangle inside a ring, and a row of marks underneath. Telemetry's is orange, its ring is a day dial, and the marks are a lineup. It appears on the desktop app, the installer and in the corner of the side rail.</li>
+            </ul>
             <h3>10.8</h3>
             <ul>
                 <li><strong>The Streaming Idiot look.</strong> Telemetry now wears the Streaming Idiot style guide by default: a dark navy stage, orange for actions, Syne headlines with Inter for everything else, pill buttons, and the orange-pink-purple gradient along the top of each screen. It follows the Light, Dark or System switch: dark is the navy stage, light keeps the navy frame around white reading areas.</li>

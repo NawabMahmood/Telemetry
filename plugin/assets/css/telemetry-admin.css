@@ -1380,3 +1380,6 @@ body.tm-day-dragging, body.tm-day-dragging * { cursor: grabbing !important; -web
 /* Keep room for the page scrollbar at all times, so content that grows or shrinks by a line can't make
    the scrollbar appear and vanish (which shifts the whole page sideways each time). */
 html:has(> body.toplevel_page_xmltv-generator) { scrollbar-gutter: stable; }
+
+/* The app icon in the corner of the side rail. */
+.tm-brand-icon { display: block; width: 30px; height: 30px; border-radius: 7px; }
