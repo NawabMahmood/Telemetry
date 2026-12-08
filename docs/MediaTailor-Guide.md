@@ -10,7 +10,8 @@ I could not run them against a real AWS account, so do the first run with `--dry
 
 ## 1. How the connection works
 
-Telemetry never holds your AWS keys and never talks to AWS itself. Instead:
+Telemetry never holds your AWS keys. Unless you save a publish endpoint (section 12, optional), it
+never talks to AWS itself. Instead:
 
 1. You build the schedule in Telemetry.
 2. Telemetry writes a **bash script** of AWS command-line calls for that schedule.
@@ -69,6 +70,9 @@ The desktop app's links start with `http://127.0.0.1:47600/`. They only work on 
 only while the app is open. So the "Keep MediaTailor up to date" commands (section 6) must run on that
 same computer with the app open. If you want a server to keep the channel fed around the clock, download
 the script by hand (Export menu) and copy it to the server each time.
+
+If you run a publishing endpoint in your AWS account, the app can send the schedule to it from the
+Publish window instead (section 12).
 
 ---
 
@@ -429,3 +433,129 @@ the crontab line and the `.telemetry-<channel>-programs` file.
 6. Channel started; playback URL plays.
 7. Crontab line installed; Health shows the script being fetched.
 8. Playback URL pasted into the Channel box.
+
+---
+
+## 12. Publishing to an endpoint (optional)
+
+Sections 3 to 6 publish by running a script with the AWS command line. This section is a second way,
+for people who run a **publishing endpoint**: a small web service in their own AWS account that takes a
+schedule over HTTPS and keeps the MediaTailor channel fed.
+
+Telemetry does not come with an endpoint, and this guide does not build one. This section says what the
+app does, and exactly what an endpoint has to accept and answer. If you have no endpoint, leave the two
+settings empty and nothing in Telemetry changes.
+
+### 12.1 Set it up
+
+In **Settings > AWS MediaTailor**:
+
+| Setting | What to enter |
+|---|---|
+| Channel name in AWS | The MediaTailor channel the endpoint feeds. The endpoint is sent this name with every schedule. |
+| Publish endpoint | The endpoint's address. It must start with `https://`. Leave out `/v1/schedule`; Telemetry adds it. |
+| Endpoint key | The key the endpoint expects. After saving, the box is empty and says a key is saved. Leave it empty to keep that key. |
+
+Choose **Save channel settings**. To turn it off again, empty the Publish endpoint box and save; the key
+is forgotten with it.
+
+### 12.2 Check, then publish
+
+1. On the Schedule screen choose **Publish**. With an endpoint saved, the window has a
+   **Send to MediaTailor** part that names the server and the AWS channel.
+2. **Check** sends the schedule with a flag that says "test only". The endpoint answers without changing
+   anything. Fix what it reports.
+3. **Publish** sends the schedule for real.
+
+The **Publish** button is off while the window lists problems to fix first. **Check** always works.
+
+| The window says | What it means |
+|---|---|
+| The check passed: nothing was changed | The endpoint would accept this schedule. |
+| The endpoint accepted the schedule (version N) | Published. The lines under it say how many programs are new, already there, to be removed, or too close to air to change. |
+| The endpoint refused the schedule (HTTP 4xx) | Nothing was changed. The endpoint's own reasons are listed. |
+| The endpoint refused the key | The key is wrong or was replaced. Paste the current one in Settings. |
+| Nothing answers at that address | The address is wrong. |
+| The endpoint could not be reached | The address is wrong, or this computer is offline. If this happens on **Publish**, Telemetry cannot know whether the schedule arrived: run **Check** and read the counts. |
+| The endpoint had a problem (HTTP 5xx) | The endpoint failed. As above, run **Check** to see what it has. |
+| Nothing was sent: the schedule isn't ready for MediaTailor | The plan itself has errors (for example no filler slate, or nothing scheduled). These are the same errors the script would print. |
+
+Telemetry sends **when you press Publish**. It does not publish on a timer. The schedule covers the hours
+in **Schedule ahead**, so publish again before they run out, unless your endpoint keeps the channel fed by
+itself. Every publish is written to the activity log on the Health screen, with the server and the AWS
+channel name.
+
+### 12.3 What Telemetry sends
+
+One request per press of Check or Publish:
+
+```
+POST <Publish endpoint>/v1/schedule
+x-telemetry-key: <Endpoint key>
+content-type: application/json
+
+{
+  "plan":        { ... },                # exactly what Export > MediaTailor plan (JSON) gives
+  "channel":     "<Channel name in AWS>",
+  "dry_run":     true,                   # true for Check, false for Publish
+  "block_hours": 4                       # the channel's block length
+}
+```
+
+The plan lists the programs for the next **Schedule ahead** hours, each with its start time in
+milliseconds (`start_ms`), its length, and the video it plays, plus the source locations and VOD sources
+they need. Telemetry waits up to 40 seconds for the answer and does not follow redirects.
+
+### 12.4 What the endpoint must answer
+
+JSON, with one of these:
+
+| Status | Body | Meaning |
+|---|---|---|
+| 200 | `{"ok": true, "dry_run": true, "summary": {...}}` | A check. Nothing was changed. |
+| 202 | `{"ok": true, "version": 12, "summary": {...}}` | Accepted. |
+| 400, 403, 409, 422 | `{"ok": false, "errors": ["...", "..."]}` | Refused. Nothing was changed. Each error is one plain sentence; Telemetry shows the first 12. |
+| 401 or 403 with no `errors` | anything | The key was not accepted. |
+
+Rules the app relies on:
+
+- **A refusal changes nothing.** Check the whole schedule first, then apply all of it or none of it.
+- **A check changes nothing**, and its answer carries `"dry_run": true`. If a check is answered without
+  that flag, Telemetry warns that the schedule may have been published.
+- **Publishing the same schedule twice is harmless.** People press the button again after a timeout.
+
+`summary` is optional. Telemetry turns these fields into plain lines when they are present, and ignores
+anything else:
+
+| Field | Shown as |
+|---|---|
+| `will_create`, `unchanged`, `will_remove` | "Programs: 90 new, 4 already there, 2 to remove." |
+| `frozen` | "2 programs start too soon to change and were left as they are." |
+| `truncated`: `{"kept", "dropped", "kept_until"}` | "Only the first 380 programs fit the channel's limit. The 25 after ... were left out; publish again later to send them." |
+| `plan_warnings`: list of sentences | "Note: ..." (the first three) |
+| `warnings`: a number | "3 warnings from the endpoint about single programs." |
+
+If the answer also has `"rows": [{"warnings": ["..."]}, ...]`, Telemetry groups those warnings and shows
+the three most common with a count, instead of the bare number.
+
+### 12.5 The key
+
+- It is kept on this computer with Telemetry's other settings. It is **not encrypted**, so anyone who can
+  read Telemetry's data folder can read it. Use a key made only for this endpoint, and replace it if the
+  computer is lost.
+- It is sent only in the `x-telemetry-key` header, only to the address you saved, and only over HTTPS.
+  (Plain `http://` is accepted for `127.0.0.1` and `localhost` only, for testing an endpoint on the same
+  computer.)
+- It is never written into the plan, the script, a channel backup or the activity log, and no screen
+  shows it again after it is saved.
+- Change the address to a different server without typing a key, and the saved key is forgotten.
+- Deleting the channel forgets its address and key.
+
+### 12.6 What it does not do
+
+- It does not create the MediaTailor channel, start it, or set its access policy. The endpoint, the
+  script, or you in the AWS console do that.
+- It does not read anything back from AWS. Section 7 still applies.
+- It does not replace the script, which works as before. Use one of the two for a given channel, not
+  both: the script keeps its own record of the programs it sent and knows nothing of programs an
+  endpoint added.

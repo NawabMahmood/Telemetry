@@ -142,6 +142,23 @@ The PHP classes behind the Telemetry plugin:
 - `render_script($plan)` returns the bash script and `render_json($plan)` returns the plan as JSON. Script flags: `--dry-run`, `--prune`, `--start`. State is kept in `.telemetry-<channel>-programs`, and the lock in `.telemetry-<channel>-programs.lock` [class-telemetry-mediatailor.php:Telemetry_MediaTailor::render_script]
 - `item_url()`, `is_hls()` and `name()` are public helpers [class-telemetry-mediatailor.php:Telemetry_MediaTailor::name]
 
+### Publish to an endpoint — `Telemetry_Publish`
+
+- Optional, and off for a channel until an address is saved. Settings are stored per channel in option `telemetry_publish` as `{endpoint, key}`, apart from `telemetry_mediatailor`, because those settings are written into the plan, the script and the channel backup [class-telemetry-publish.php:Telemetry_Publish::save_settings]:
+  - `get_settings()`, `save_settings()` (returns a note for the user, or `''`), `forget()` and `status()`. `status()` is what the views get: `{endpoint, host, has_key, ready}`, never the key.
+  - `clean_endpoint()` accepts `https://` only (`http://` for `127.0.0.1`, `localhost` and `[::1]`), refuses a login in the address, and removes a trailing slash, query and `/v1/schedule`. It returns `''` for empty and `null` for unusable.
+  - `clean_key()` keeps visible ASCII, at most `KEY_MAX` (512).
+  - An empty key keeps the saved one. An empty address forgets the key. A different host with no key typed forgets the key.
+- `send($channel_key, $dry_run, $now = null, $http = null)` loads the saved channel and calls `send_channel()`, which builds the plan with `Telemetry_MediaTailor::build_plan()` and makes one request [class-telemetry-publish.php:Telemetry_Publish::send_channel]:
+  - `POST <endpoint>/v1/schedule`, headers `x-telemetry-key` and `content-type: application/json`, body `{plan, channel, dry_run, block_hours}` where `channel` is the MediaTailor `channel_name`.
+  - Timeout `TIMEOUT` (40 s), `redirection` 0.
+  - A plan with errors is not sent.
+  - Returns `{ok, code, dry_run, title, lines[], errors[], more, channel, programs}`. A real publish (not a check) is written to the activity log, with the host and never the key.
+- `interpret($response, $dry_run)` turns the answer or a `WP_Error` into that result; `summary_lines()` and `warning_lines()` word the optional `summary` and `rows[].warnings`. Text from the endpoint is stripped of tags and cut to `TEXT_MAX` (300) [class-telemetry-publish.php:Telemetry_Publish::interpret]
+- AJAX `telemetry_publish_send` (nonce `Telemetry_Easy::NONCE`, plus the capability check): request `channel`, `dry_run` (anything but `0` is a check). Returns the result above [class-telemetry-publish.php:Telemetry_Publish::handle_ajax]
+- `Telemetry_Easy::publish_info()` adds `send` = `{host, ready, channel, settings}` when an address is saved and the channel uses MediaTailor, else `null`; the Publish window shows Check and Publish from it [class-telemetry-easy.php:Telemetry_Easy::publish_info]
+- The request contract is in `docs/MediaTailor-Guide.md`, section 12. Tests: `tests/publish-test.php`.
+
 ### Stream checks — `Telemetry_Preflight`
 
 - `probe($url, $expected_secs = 0)` returns `{status: ok|warn|error, message, code, media_duration, kind}` [class-telemetry-preflight.php:Telemetry_Preflight::probe]:
@@ -217,9 +234,10 @@ The PHP classes behind the Telemetry plugin:
   - A save updates the channel row, then deletes and re-inserts its lists, inside `START TRANSACTION` … `COMMIT`, with `ROLLBACK` on any failure [class-telemetry-admin.php:Telemetry_Admin::save_channel]
   - Loading a preset replaces the sequence in a transaction [class-telemetry-admin.php:Telemetry_Admin::replace_lists]
   - A channel delete removes the channel's rows from all three tables in a transaction. It also removes the channel's feed token, MediaTailor settings and checkpoints [class-telemetry-admin.php:Telemetry_Admin::process_workspace_saves]
-- Options written: `xmltv_program_library`, `xmltv_saved_presets`, `telemetry_mediatailor`, `telemetry_mediatailor_tokens` and `telemetry_library_verify_report` [class-telemetry-admin.php:Telemetry_Admin::process_workspace_saves]
+- Options written: `xmltv_program_library`, `xmltv_saved_presets`, `telemetry_mediatailor`, `telemetry_mediatailor_tokens`, `telemetry_publish` and `telemetry_library_verify_report` [class-telemetry-admin.php:Telemetry_Admin::process_workspace_saves]
 - Transients: `telemetry_ckpt_*` schedule checkpoints, kept for 7 days [class-telemetry-scheduler.php:Telemetry_Scheduler::build_window]
 - Outbound HTTP to admin-supplied stream URLs during stream checks [class-telemetry-preflight.php:Telemetry_Preflight::fetch]
+- Outbound HTTP to the channel's publish endpoint, only when Check or Publish is pressed in the Publish window [class-telemetry-publish.php:Telemetry_Publish::send_channel]
 - Feeds send headers and a body, then `exit`. The workspace page echoes notices [class-telemetry-export.php:Telemetry_Export::handle_export]
 - Time dependence: windows use `time()` and the site timezone [class-telemetry-scheduler.php:Telemetry_Scheduler::guide_window]
 

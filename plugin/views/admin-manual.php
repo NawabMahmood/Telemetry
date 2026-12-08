@@ -481,7 +481,7 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="mediatailor">
             <h2>AWS MediaTailor</h2>
-            <p>Telemetry creates a MediaTailor <em>channel assembly</em> channel that plays your schedule. Telemetry never holds your AWS keys and never contacts AWS itself: it writes a script of AWS command-line calls, and you run that script on a computer that is signed in to AWS.</p>
+            <p>Telemetry creates a MediaTailor <em>channel assembly</em> channel that plays your schedule. Telemetry never holds your AWS keys. Unless you save a publish endpoint (see <a href="#mt-endpoint">Publishing to an endpoint</a>), it never contacts AWS itself: it writes a script of AWS command-line calls, and you run that script on a computer that is signed in to AWS.</p>
             <ul>
                 <li><strong>Connect</strong>: set up the AWS command line once and fill in the AWS MediaTailor box.</li>
                 <li><strong>Publish</strong>: run the script. Run it again on a schedule to keep the channel fed.</li>
@@ -574,6 +574,28 @@ aws mediatailor get-channel-schedule --region us-east-1 --channel-name NAME --du
 # stop the channel (stops the running charge)
 aws mediatailor stop-channel --region us-east-1 --channel-name NAME</pre>
             <p>Paste the playback URL into <strong>Playback URL</strong> in the Channel box and save<?php if ( ! defined( 'TELEMETRY_DESKTOP' ) ) : ?>; with the channel set to public, <code>[telemetry_player]</code> then plays that stream on your website<?php endif; ?>. The <strong>Health</strong> screen shows how many programs are ready to send and when the script was last fetched.</p>
+            <h3 id="mt-endpoint">Publishing to an endpoint (optional)</h3>
+            <p>If you run a publishing endpoint in your AWS account (a small web service that takes a schedule and keeps the MediaTailor channel fed), the Publish window can send the schedule to it, with no script to run. Telemetry does not come with an endpoint. Without one, leave these settings empty and nothing changes.</p>
+            <ol>
+                <li>In <strong>Settings &gt; AWS MediaTailor</strong>, set <strong>Channel name in AWS</strong> to the channel the endpoint feeds, paste the <strong>Publish endpoint</strong> address (it starts with <code>https://</code>) and the <strong>Endpoint key</strong>, and save.</li>
+                <li>On the Schedule screen choose <strong>Publish</strong>. The window now has a <em>Send to MediaTailor</em> part.</li>
+                <li><strong>Check</strong> asks the endpoint to test the schedule. It changes nothing. Fix anything it reports.</li>
+                <li><strong>Publish</strong> sends the schedule for real. The answer says what was accepted, or why it was refused.</li>
+            </ol>
+            <table>
+                <tr><th style="width:240px">The window says</th><th>What it means</th></tr>
+                <tr><td>The check passed: nothing was changed</td><td>The endpoint would accept this schedule.</td></tr>
+                <tr><td>The endpoint accepted the schedule</td><td>Published. The lines below it say how many programs are new, already there or to be removed.</td></tr>
+                <tr><td>The endpoint refused the schedule</td><td>Nothing was changed. The endpoint's reasons are listed.</td></tr>
+                <tr><td>The endpoint refused the key</td><td>The key is wrong or was replaced. Paste the current one in Settings.</td></tr>
+                <tr><td>The endpoint could not be reached</td><td>The address is wrong, or this computer is offline. After <strong>Publish</strong>, run <strong>Check</strong> to see whether the schedule arrived.</td></tr>
+            </table>
+            <ul>
+                <li><strong>What is sent.</strong> The same plan as <strong>Export &gt; MediaTailor plan (JSON)</strong>, covering the hours in <em>Schedule ahead</em>, with the channel name. A schedule with errors (for example no filler slate) is not sent.</li>
+                <li><strong>The key.</strong> It is kept on this computer with Telemetry's other settings, not encrypted, and is sent only to the address you saved, over HTTPS. It is never written into an export, the script, a backup or the activity log, and it is never shown again after you save it. Point the address at a different server and the key is forgotten until you type the new one.</li>
+                <li><strong>It sends when you press Publish.</strong> Telemetry does not publish on a timer. Publish again before the hours in <em>Schedule ahead</em> run out, unless your endpoint keeps the channel fed by itself.</li>
+                <li>Every publish is recorded in the activity log on the <strong>Health</strong> screen.</li>
+            </ul>
         </section>
 
         <section id="continuous">
