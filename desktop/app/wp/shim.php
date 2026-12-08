@@ -379,7 +379,7 @@ function wp_die( $message = '', $title = '', $args = [] ) {
 
 /* ------------------------------------------------------- HTTP requests */
 
-/** A request with cURL, in the shape WordPress returns. Honors method, headers, timeout, redirection and limit_response_size. */
+/** A request with cURL, in the shape WordPress returns. Honors method, headers, body, timeout, redirection and limit_response_size. */
 function wp_remote_request( $url, $args = [] ) {
     if ( ! function_exists( 'curl_init' ) ) return new WP_Error( 'http_request_failed', 'This copy of Telemetry was built without cURL, so links can\'t be checked.' );
     $limit = intval( $args['limit_response_size'] ?? 0 );
@@ -408,6 +408,11 @@ function wp_remote_request( $url, $args = [] ) {
             return strlen( $chunk );
         },
     ] );
+    // A request body (Publish to an endpoint posts the plan as JSON). "Expect:" stops cURL waiting for a go-ahead before a large body.
+    if ( isset( $args['body'] ) && ! in_array( strtoupper( $args['method'] ?? 'GET' ), [ 'GET', 'HEAD' ], true ) ) {
+        curl_setopt( $ch, CURLOPT_POSTFIELDS, is_array( $args['body'] ) ? http_build_query( $args['body'] ) : (string) $args['body'] );
+        curl_setopt( $ch, CURLOPT_HTTPHEADER, array_merge( $headers, [ 'Expect:' ] ) );
+    }
     // The app's bundled PHP has no system certificate store path on some computers; use the bundle shipped with it.
     $ca = getenv( 'TELEMETRY_CA_BUNDLE' );
     if ( $ca && is_file( $ca ) ) curl_setopt( $ch, CURLOPT_CAINFO, $ca );
