@@ -39,5 +39,13 @@ Name: "{autodesktop}\Telemetry"; Filename: "{app}\Telemetry.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\Telemetry.exe"; Description: "Open Telemetry"; Flags: nowait postinstall skipifsilent
+; The app's own updater runs this installer silently with /relaunch=1, and wants the new copy opened afterwards.
+Filename: "{app}\Telemetry.exe"; Flags: nowait; Check: RelaunchAsked
 
 ; Schedules and the library live in %APPDATA%\Telemetry and are left alone on uninstall.
+
+[Code]
+function RelaunchAsked: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

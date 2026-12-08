@@ -46,6 +46,12 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
 
         <section id="whats-new">
             <h2>What's new</h2>
+            <h3>10.9</h3>
+            <ul>
+                <li><strong>Updates from inside the app.</strong> A few seconds after it opens, Telemetry looks on its GitHub release page for a newer version and tells you if there is one. On an installed Windows copy, <em>Download and install</em> fetches the installer, checks that it is signed by the same publisher as the copy you are running, then closes, updates and reopens. The portable version and the Mac app open the download page instead. <em>Skip this version</em> stops the reminder until the next one.</li>
+                <li><em>Help &gt; Check for Updates</em> looks whenever you ask. Untick <em>Check Automatically on Start-up</em> in the same menu if you would rather Telemetry did not contact GitHub by itself.</li>
+                <li><strong>Telemetry is now the desktop app only.</strong> The separate WordPress plugin is no longer published with each release.</li>
+            </ul>
             <h3>10.8.2</h3>
             <ul>
                 <li><strong>A start-up window in the desktop app.</strong> As soon as you open Telemetry, a small window shows the icon and name with a progress bar and percentage, so you can see it is starting. It follows the real steps (starting the built-in server, opening your schedules, loading the screens) and gives way to the main window when everything is ready. The portable version also shows a still picture while it unpacks itself.</li>
@@ -291,7 +297,7 @@ telemetry_app_open( 'manual', [ 'title' => 'Help' ] );
             <h3>Settings</h3>
             <table>
                 <tr><th style="width:160px">Setting</th><th>Effect</th></tr>
-                <tr><td>Start date and time</td><td>When the first block starts, in this site's time zone (Settings &gt; General in WordPress).</td></tr>
+                <tr><td>Start date and time</td><td>When the first block starts, <?php echo defined( 'TELEMETRY_DESKTOP' ) ? 'in the time zone chosen in Settings' : 'in this site&#8217;s time zone (Settings &gt; General in WordPress)'; ?>.</td></tr>
                 <tr><td>Block length</td><td>How long each block is before the sequence starts again.</td></tr>
                 <tr><td>Days in guide</td><td>How many days the guide, rundown and playlist cover, starting today and rolling forward each day (1 to 366). MediaTailor isn't limited by this; see <a href="#continuous">Keeping MediaTailor running</a>.</td></tr>
                 <tr><td>When there's a gap</td><td>Fill with B-roll, or leave off air.</td></tr>
@@ -613,7 +619,7 @@ aws mediatailor stop-channel --region us-east-1 --channel-name NAME</pre>
             <details><summary>The MediaTailor box says it needs attention</summary><div><p>It needs a filler slate: add an HLS video to B-roll or choose a slate. It also needs at least one HLS item in the schedule.</p></div></details>
             <details><summary>The script says the channel is full</summary><div><p>The channel reached its program limit. Lower <em>Schedule ahead</em>, make sure the script runs from the same folder each time (so it can remove aired programs), or ask AWS for a higher quota and raise the program limit.</p></div></details>
             <details><summary>Cron runs, but nothing changes</summary><div><p>Cron often can't find the <code>aws</code> command. Add <code>PATH=/usr/local/bin:/usr/bin:/bin</code> as the first line of the crontab, and check <code>mediatailor.log</code> in the script's folder.</p></div></details>
-            <details><summary>A stream URL fails pre-flight but plays in my browser</summary><div><p>Pre-flight checks from your WordPress server. The video server may block it, or the address may be private. Addresses on internal networks can't be checked from WordPress.</p></div></details>
+            <details><summary>A stream URL fails pre-flight but plays in my browser</summary><div><p><?php echo defined( 'TELEMETRY_DESKTOP' ) ? 'Pre-flight checks the address from Telemetry itself, not from your browser. The video server may block it, or the address may be private. Addresses on internal networks can&#8217;t be checked.' : 'Pre-flight checks from your WordPress server. The video server may block it, or the address may be private. Addresses on internal networks can&#8217;t be checked from WordPress.'; ?></p></div></details>
         </section>
 
         <section id="glossary">

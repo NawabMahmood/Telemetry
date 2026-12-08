@@ -66,7 +66,9 @@ t( strpos( $g, '<b>Show</b>' ) === false && strpos( $g, 'Morning &lt;b&gt;Show&l
 t( strpos( $g, 'secret-cdn.test' ) === false, 'no stream URLs appear in the guide' );
 t( strpos( $g, 'Car ad' ) === false && strpos( $g, 'Loop' ) === false, 'ads and B-roll are not guide entries' );
 t( strpos( $g, '>Live</span>' ) !== false && strpos( $g, '>New</span>' ) !== false, 'live and new programs are tagged' );
-t( strpos( $g, 'data:text/calendar' ) !== false && strpos( Telemetry_Public::guide_shortcode( [ 'channel' => 'demo', 'calendar' => 'no', 'now' => 'no' ] ), 'data:text/calendar' ) === false, 'upcoming programs have an add-to-calendar link, which calendar="no" removes' );
+// Late in the last block of the day nothing is still to come, so there is nothing to offer a link for.
+$tm_late = (int) wp_date( 'G' ) >= 20;
+t( ( $tm_late || strpos( $g, 'data:text/calendar' ) !== false ) && strpos( Telemetry_Public::guide_shortcode( [ 'channel' => 'demo', 'calendar' => 'no', 'now' => 'no' ] ), 'data:text/calendar' ) === false, 'upcoming programs have an add-to-calendar link, which calendar="no" removes' );
 t( strpos( Telemetry_Public::guide_shortcode( [ 'channel' => 'demo', 'now' => 'no' ] ), 'telemetry-onnow' ) === false, 'now="no" leaves out the on-now box' );
 $g3 = Telemetry_Public::guide_shortcode( [ 'channel' => 'demo', 'days' => 3 ] );
 t( substr_count( $g3, 'class="telemetry-day"' ) === 3 && substr_count( $g3, '<li' ) > substr_count( $g, '<li' ) * 2, 'days="3" shows three days, each under its date' );

@@ -1,6 +1,6 @@
 # Telemetry and AWS Elemental MediaTailor: connect, publish, and read back
 
-This guide covers Telemetry 10.1.2 (WordPress plugin and desktop app). It describes what Telemetry
+This guide covers the Telemetry desktop app. It describes what Telemetry
 actually does today. Where a step has to be done by hand in AWS, it says so.
 
 Commands were written from the script Telemetry generates and from AWS's documented command line.
@@ -67,8 +67,8 @@ anything from MediaTailor automatically.
 
 The desktop app's links start with `http://127.0.0.1:47600/`. They only work on the same computer and
 only while the app is open. So the "Keep MediaTailor up to date" commands (section 6) must run on that
-same computer with the app open. If you want a server to keep the channel fed around the clock, use
-the WordPress plugin, or download the script by hand (Export menu) and copy it to the server each time.
+same computer with the app open. If you want a server to keep the channel fed around the clock, download
+the script by hand (Export menu) and copy it to the server each time.
 
 ---
 
@@ -355,8 +355,6 @@ aws mediatailor list-channels --region us-east-1 --query "Items[].[ChannelName,C
 ### Put the playback URL back into Telemetry
 
 Open the **Channel** box on the Schedule screen and paste the URL into **Playback URL**, then save.
-In the WordPress plugin, with the channel set to public, the `[telemetry_player]` shortcode plays that
-stream on your website next to the guide.
 
 ### Check it from Telemetry's side
 

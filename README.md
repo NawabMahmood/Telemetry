@@ -4,13 +4,14 @@ A linear TV channel scheduler. Build a channel from a library of videos, get a p
 guide and feeds for guide apps (XMLTV, M3U8, CSV, calendar), and put it on air with
 AWS Elemental MediaTailor.
 
-It comes in two forms that share the same code:
+It is a desktop app for Windows and Mac. Download it from the
+[latest release](https://github.com/leeerickson/Telemetry/releases/latest):
+`Telemetry-Setup.exe` installs it, `Telemetry-Portable.exe` runs without installing.
 
-- **`plugin/`** - the WordPress plugin. Zip this folder as `Telemetry/` and upload it
-  under Plugins > Add New.
-- **`desktop/`** - a stand-alone app for Windows and Mac. It runs the plugin's code on a
-  small private PHP server with a stand-in for WordPress and a SQLite database, inside an
-  Electron window. See `desktop/README.md`.
+- **`desktop/`** - the app: an Electron window around a small private PHP server and a
+  SQLite database. See `desktop/README.md`.
+- **`plugin/`** - the engine and screens the app runs. Telemetry began as a WordPress
+  plugin and this code still has that shape; it is no longer published as one.
 
 ## What it does
 
@@ -25,7 +26,7 @@ It comes in two forms that share the same code:
 
 ## Running the tests
 
-No WordPress is needed. From `plugin/`:
+From `plugin/`:
 
 ```bash
 for t in tests/*-test.php; do php "$t" | tail -1; done
@@ -51,21 +52,20 @@ npm run fetch-php
 npm run dist
 ```
 
-The apps appear in `desktop/dist/`. The builds are not code-signed.
+The apps appear in `desktop/dist/`. Local builds are not code-signed; the release workflow signs the Windows ones.
 
 ## Documents
 
 - `docs/Signing.md` - getting the desktop app signed for Mac and Windows.
 - `docs/MediaTailor-Guide.md` - connecting, publishing to and reading back from AWS MediaTailor.
-- `plugin/includes/README.md` - notes on the plugin's internals.
+- `plugin/includes/README.md` - notes on the engine's internals.
 
 ## Status
 
-The plugin has an automated test suite and has been exercised in a browser through the
-desktop shell on Linux. It has not yet been run inside a live WordPress site, and the
-Windows and Mac desktop builds have not been launched on those systems.
+The engine has an automated test suite. The Windows app (installer and portable) is signed
+and in use. The Mac builds are not signed and have not been launched on a Mac.
 
 ## Licence
 
-GNU General Public License, version 3: see `LICENSE`. The plugin's own file headers say
+GNU General Public License, version 3: see `LICENSE`. The engine's file headers say
 GPL-2.0-or-later, which allows use under version 3.

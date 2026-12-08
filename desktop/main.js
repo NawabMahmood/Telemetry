@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
+const updater = require('./updater');
 
 const HOST = '127.0.0.1';
 const FIRST_PORT = 47600;
@@ -227,7 +228,7 @@ function buildMenu() {
       { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' },
     ] },
     { role: 'windowMenu' },
-    { label: 'Help', submenu: [{ label: 'Telemetry Help', click: go('&view=manual') }] },
+    { label: 'Help', submenu: [{ label: 'Telemetry Help', click: go('&view=manual') }, { type: 'separator' }, ...updater.menuItems()] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -245,6 +246,7 @@ if (!app.requestSingleInstanceLock()) {
       await session.defaultSession.cookies.set({ url: baseUrl, name: 'tm_key', value: KEY, httpOnly: true, sameSite: 'strict' });
       buildMenu();
       createWindow(true);
+      updater.start(() => (win && !win.isDestroyed() ? win : null));
       setTimeout(runCron, 60 * 1000);
       cronTimer = setInterval(runCron, 60 * 60 * 1000);
     } catch (err) {
