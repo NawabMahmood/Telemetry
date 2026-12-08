@@ -10,7 +10,7 @@ li { margin-bottom: 6px; }
 code { font-family: Consolas, Monaco, monospace; font-size: 13px; }
 details > summary { cursor: pointer; }
 input, select, textarea, button { font-family: inherit; font-size: 14px; }
-input[type="text"], input[type="url"], input[type="search"], input[type="number"], input[type="date"], input[type="time"], select, textarea { box-shadow: 0 0 0 transparent; border-radius: 4px; border: 1px solid #8c8f94; background-color: #fff; color: #2c3338; padding: 0 8px; line-height: 2; min-height: 30px; max-width: 100%; }
+input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input[type="time"], select, textarea { box-shadow: 0 0 0 transparent; border-radius: 4px; border: 1px solid #8c8f94; background-color: #fff; color: #2c3338; padding: 0 8px; line-height: 2; min-height: 30px; max-width: 100%; }
 textarea { padding: 4px 8px; line-height: 1.4; }
 input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin: 0 4px 0 0; vertical-align: middle; }
 .screen-reader-text { border: 0; clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; word-wrap: normal !important; }

@@ -133,6 +133,10 @@ class Telemetry_Admin {
                 if ( Telemetry_MediaTailor::name( (string) ( $mt_in['channel_name'] ?? '' ) ) === '' ) $mt_in['channel_name'] = $mt_old['channel_name'];
                 Telemetry_MediaTailor::save_settings( $key, array_merge( $mt_old, $mt_in ) );
             }
+            if ( isset( $_POST['pub'] ) && is_array( $_POST['pub'] ) ) {
+                $pub_note = Telemetry_Publish::save_settings( $key, wp_unslash( $_POST['pub'] ) );   // the key is kept apart from the MediaTailor settings
+                if ( $pub_note !== '' ) $this->settings_notices[] = [ 'warning', esc_html( $pub_note ) ];
+            }
             Telemetry_Ops::log( 'Changed the channel settings', $key );
             $this->settings_notices[] = [ 'success', 'Saved the settings for ' . esc_html( $row['channel_name'] ) . '. Its sequence and lists are unchanged.' ];
             $channel = Telemetry_Scheduler::load_channel( $key );
@@ -151,6 +155,7 @@ class Telemetry_Admin {
         $channel  = $key !== '' ? $channels[ $key ] : null;
         $rules    = $key !== '' ? Telemetry_Ops::rules( $key ) : [];
         $mt       = $key !== '' ? Telemetry_MediaTailor::get_settings( $key ) : [];
+        $pub      = $key !== '' ? Telemetry_Publish::status( $key ) : [];   // never the key itself
         $settings = Telemetry_Settings::all();
         $mode     = self::theme_pref();
         $skin     = self::skin_pref();
@@ -469,6 +474,7 @@ class Telemetry_Admin {
                 if ( is_array( $all ) && isset( $all[ $active_ch_key ] ) ) { unset( $all[ $active_ch_key ] ); update_option( $opt, $all, false ); }
             }
             Telemetry_Scheduler::forget_checkpoints( $active_ch_key );
+            Telemetry_Publish::forget( $active_ch_key );
             // ...and everything else kept under its key.
             foreach ( [ Telemetry_Ops::RULES_OPTION, Telemetry_Ops::HISTORY_OPTION, Telemetry_Ops::HEALTH_OPTION, Telemetry_Ops::FETCH_OPTION, Telemetry_Scheduler::WEEKLY_OPTION, self::TEMPLATE_OPTION ] as $opt ) {
                 $all = get_option( $opt, [] );

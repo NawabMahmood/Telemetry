@@ -213,7 +213,7 @@ body.toplevel_page_xmltv-generator #wpfooter a { color: var(--tm-accent); }
 .tm code { font-family: var(--tm-mono); font-size: 12px; background: var(--tm-sunken); border: 1px solid var(--tm-line); border-radius: 3px; padding: 0 4px; }
 
 /* Inputs */
-.tm input[type="text"], .tm input[type="url"], .tm input[type="number"], .tm input[type="date"], .tm input[type="datetime-local"], .tm input[type="time"], .tm input[type="search"], .tm select, .tm textarea {
+.tm input[type="text"], .tm input[type="url"], .tm input[type="password"], .tm input[type="number"], .tm input[type="date"], .tm input[type="datetime-local"], .tm input[type="time"], .tm input[type="search"], .tm select, .tm textarea {
     font-family: var(--tm-font); font-size: 13px; color: var(--tm-ink); background-color: var(--tm-surface);
     border: 1px solid var(--tm-line-strong); border-radius: var(--tm-radius-sm); min-height: 32px; padding: 0 9px; box-shadow: none; max-width: none;
 }
@@ -1281,7 +1281,7 @@ body.tm-day-dragging, body.tm-day-dragging * { cursor: grabbing !important; -web
 .tm-set-label > label, .tm-set-label > .tm-label { display: block; font-weight: 600; font-size: 13.5px; color: var(--tm-ink); margin: 0 0 2px; }
 .tm-set-label .tm-hint, .tm-set-control .tm-hint { display: block; margin: 0; }
 .tm-set-control { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.tm .tm-set-control input[type="text"], .tm .tm-set-control input[type="url"], .tm .tm-set-control select { width: 100%; }
+.tm .tm-set-control input[type="text"], .tm .tm-set-control input[type="url"], .tm .tm-set-control input[type="password"], .tm .tm-set-control select { width: 100%; }
 .tm-set-inline { flex-direction: row; gap: 8px; }
 .tm .tm-set-inline input { width: auto; flex: 1; min-width: 0; }
 .tm-set-unit { display: inline-flex; align-items: center; gap: 8px; color: var(--tm-muted); font-size: 13px; }
@@ -1330,6 +1330,16 @@ body.tm-day-dragging, body.tm-day-dragging * { cursor: grabbing !important; -web
 .tm-publish-links li div span { font-size: 11.5px; }
 .tm .tm-publish-links input { width: 100%; font-family: "Telemetry Plex Mono", ui-monospace, monospace; font-size: 12px; }
 @media (max-width: 640px) { .tm-publish-links li { grid-template-columns: minmax(0, 1fr) auto auto; } .tm-publish-links li div { grid-column: 1 / -1; } }
+/* Publish window: Check and Publish, shown when a publish endpoint is saved */
+.tm .tm-publish-send-note { font-size: 13px; margin: 0 0 8px; }
+.tm .tm-publish-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.tm-publish-send [hidden] { display: none; }
+.tm-publish-result:empty { display: none; }
+.tm-publish-result { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--tm-line); border-radius: var(--tm-radius-sm); font-size: 13px; line-height: 1.45; }
+.tm .tm-publish-result-head { display: flex; gap: 9px; align-items: baseline; margin: 0; font-size: 13.5px; }
+.tm-publish-result ul { margin: 6px 0 0 20px; padding: 0; list-style: disc; }
+.tm-publish-result li { margin: 2px 0; }
+.tm-publish-result-errors { max-height: 190px; overflow: auto; }
 .tm-undo { display: inline-flex; }
 .tm .tm-undo-btn { padding: 0 8px; min-width: 0; }
 .tm .tm-undo-btn:first-child { border-radius: var(--tm-radius-sm) 0 0 var(--tm-radius-sm); border-right-width: 0; }

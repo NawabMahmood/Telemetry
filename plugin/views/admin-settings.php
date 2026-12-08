@@ -237,6 +237,15 @@ telemetry_app_open( 'settings', [ 'title' => 'Settings', 'active' => $key ] );
                             <div class="tm-set-label"><label for="tm-set-mtad">Ad markers</label><span class="tm-hint">How ad breaks are marked in the stream.</span></div>
                             <div class="tm-set-control"><select id="tm-set-mtad" name="mt[ad_markup]"><option value="DATERANGE" <?php selected( $mt['ad_markup'], 'DATERANGE' ); ?>>DATERANGE (most players)</option><option value="SCTE35_ENHANCED" <?php selected( $mt['ad_markup'], 'SCTE35_ENHANCED' ); ?>>SCTE-35 enhanced (CUE-OUT/IN)</option></select></div>
                         </div>
+                        <div class="tm-set-row">
+                            <div class="tm-set-label"><label for="tm-set-pubend">Publish endpoint</label><span class="tm-hint">Optional. The address of a publishing endpoint you run in AWS. With one saved, the Publish window can send the schedule itself, with no script to run. Leave empty to publish with the script.</span></div>
+                            <div class="tm-set-control"><input type="url" id="tm-set-pubend" name="pub[endpoint]" value="<?php echo esc_attr( $pub['endpoint'] ); ?>" placeholder="https://" autocomplete="off" spellcheck="false"></div>
+                        </div>
+                        <div class="tm-set-row">
+                            <div class="tm-set-label"><label for="tm-set-pubkey">Endpoint key</label><span class="tm-hint">Proves to the endpoint that the schedule comes from you. Kept on this computer and sent only to the address above. It is never written into an export, the script or a backup.</span></div>
+                            <div class="tm-set-control"><input type="password" id="tm-set-pubkey" name="pub[key]" value="" maxlength="<?php echo intval( Telemetry_Publish::KEY_MAX ); ?>" placeholder="<?php echo $pub['has_key'] ? 'Saved. Leave empty to keep it.' : 'Paste the key'; ?>" autocomplete="new-password" spellcheck="false">
+                                <?php if ( $pub['endpoint'] !== '' && ! $pub['has_key'] ) : ?><span class="tm-hint">No key is saved yet, so Publish can't send anything.</span><?php endif; ?></div>
+                        </div>
                     </div>
                     <footer class="tm-set-foot"><button type="submit" name="telemetry_save_channel_settings" value="1" class="tm-btn is-primary">Save channel settings</button><span class="tm-muted">Saves Channel, Schedule, Gaps and breaks, and AWS MediaTailor for <?php echo esc_html( $channel['name'] ); ?>. The sequence and lists stay as they are.</span></footer>
                 </section>

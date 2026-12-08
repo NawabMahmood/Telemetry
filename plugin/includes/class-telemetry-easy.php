@@ -299,6 +299,7 @@ class Telemetry_Easy {
             [ 'Setting', 'Start date and block length', $v( 'settings', '#set-schedule' ), 'days in guide repeat hours' ],
             [ 'Setting', 'Gaps and breaks', $v( 'settings', '#set-gaps' ), 'b-roll filler promo ad interval off air' ],
             [ 'Setting', 'AWS MediaTailor', $v( 'settings', '#set-mt' ), 'aws region tier slate broadcast' ],
+            [ 'Setting', 'Publish endpoint', $v( 'settings', '#set-mt' ), 'aws mediatailor api key address send push https' ],
             [ 'Setting', 'Sample channel', $v( 'settings', '#set-data' ), 'demo example try remove' ],
             [ 'Help', 'Getting started', $v( 'manual', '#start' ), 'begin first tutorial video' ],
             [ 'Help', 'How the schedule is built', $v( 'manual', '#how' ), 'rules order blocks' ],
@@ -382,8 +383,14 @@ class Telemetry_Easy {
             [ 'label' => 'Printable schedule', 'url' => Telemetry_Export::feed_url( $key, 'human' ), 'hint' => 'A page to read or print.' ],
         ];
         if ( ! Telemetry_Ops::rules( $key )['no_mediatailor'] ) $links[] = [ 'label' => 'MediaTailor script', 'url' => Telemetry_Export::feed_url( $key, 'mediatailor' ), 'hint' => 'Run it where the AWS command line is signed in. See Help.' ];
+        // With a publish endpoint saved for the channel, the window can send the schedule itself (Check and Publish).
+        $send = null;
+        if ( class_exists( 'Telemetry_Publish' ) && ! Telemetry_Ops::rules( $key )['no_mediatailor'] ) {
+            $st = Telemetry_Publish::status( $key );
+            if ( $st['endpoint'] !== '' ) $send = [ 'host' => $st['host'], 'ready' => $st['ready'], 'channel' => Telemetry_MediaTailor::get_settings( $key )['channel_name'], 'settings' => add_query_arg( [ 'view' => 'settings', 'channel' => $key ], $b ) . '#set-mt' ];
+        }
         $errors = count( array_filter( $c, function ( $x ) { return $x['level'] === 'error'; } ) );
-        return [ 'name' => $channel['name'], 'ok' => $errors === 0, 'errors' => $errors, 'warnings' => count( array_filter( $c, function ( $x ) { return $x['level'] === 'warn'; } ) ), 'checks' => $c, 'links' => $links ];
+        return [ 'send' => $send, 'name' => $channel['name'], 'ok' => $errors === 0, 'errors' => $errors, 'warnings' => count( array_filter( $c, function ( $x ) { return $x['level'] === 'warn'; } ) ), 'checks' => $c, 'links' => $links ];
     }
 
     public static function handle_publish() {

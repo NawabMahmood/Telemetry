@@ -15,7 +15,7 @@ foreach ( [ 'telemetry_channels', 'telemetry_programs', 'telemetry_days', 'telem
 foreach ( [
     'telemetry_db_version', 'telemetry_channels',
     'xmltv_program_library', 'xmltv_saved_presets',
-    'telemetry_mediatailor', 'telemetry_mediatailor_tokens', 'telemetry_library_verify_report',
+    'telemetry_mediatailor', 'telemetry_mediatailor_tokens', 'telemetry_publish', 'telemetry_library_verify_report',
     'telemetry_weekly', 'telemetry_day_templates',
     'telemetry_log', 'telemetry_history', 'telemetry_rules', 'telemetry_health', 'telemetry_mt_fetch',
 ] as $telemetry_option ) {

@@ -15,6 +15,7 @@ require_once TELEMETRY_PLUGIN_DIR . 'includes/class-telemetry-campaigns.php';
 require_once TELEMETRY_PLUGIN_DIR . 'includes/class-telemetry-suggest.php';
 require_once TELEMETRY_PLUGIN_DIR . 'includes/class-telemetry-coach.php';
 require_once TELEMETRY_PLUGIN_DIR . 'includes/class-telemetry-easy.php';
+require_once TELEMETRY_PLUGIN_DIR . 'includes/class-telemetry-publish.php';
 
 class Telemetry_Core {
 
@@ -42,6 +43,7 @@ class Telemetry_Core {
         add_action( 'wp_ajax_telemetry_fill', [ 'Telemetry_Easy', 'handle_fill' ] );
         add_action( 'wp_ajax_telemetry_search', [ 'Telemetry_Easy', 'handle_search' ] );
         add_action( 'wp_ajax_telemetry_publish', [ 'Telemetry_Easy', 'handle_publish' ] );
+        add_action( 'wp_ajax_telemetry_publish_send', [ 'Telemetry_Publish', 'handle_ajax' ] );   // Check and Publish, when an endpoint is set
         add_action( 'admin_init', [ 'Telemetry_Easy', 'process_posts' ] );
         add_action( 'admin_init', [ $admin, 'process_settings_saves' ] );   // before the page prints, so a new theme shows at once
 

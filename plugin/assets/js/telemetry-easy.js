@@ -1,7 +1,7 @@
 /**
  * Ease-of-use features that live on every screen or on the Schedule screen:
  *   - Search (the magnifier in the top bar, or Ctrl+K)
- *   - Publish (Schedule): save, check, and show the links to share
+ *   - Publish (Schedule): save, check, and show the links to share; with a publish endpoint set, Check and Publish send the schedule
  *   - Fill it for me (Schedule): fill the rest of the block from the Library
  *   - Undo and redo for the Schedule lists (Ctrl+Z, Ctrl+Y)
  *   - Everyday words (when body has class tm-plain)
@@ -211,6 +211,37 @@
     var channel = cfg.channel || (function () { var el = document.querySelector('input[name="xmltv_active_channel"], input[name="channel"]'); return el ? el.value : ''; })();
     function unsaved() { return changes && /\d/.test(changes.textContent) && !/^\s*No /i.test(changes.textContent); }
     function flag(v) { try { if (v === undefined) return window.sessionStorage.getItem('tm_publish'); if (v === null) window.sessionStorage.removeItem('tm_publish'); else window.sessionStorage.setItem('tm_publish', v); } catch (e) { return null; } }
+    // With a publish endpoint saved (Settings > AWS MediaTailor), the window can send the schedule itself.
+    // Check asks the endpoint to test the schedule and changes nothing; Publish sends it for real.
+    function sendSection(d) {
+        var s = d.send;
+        if (!s) return '';
+        if (!s.ready) return '<h3 class="tm-publish-h">Send to MediaTailor</h3><p class="tm-publish-send-note">A publish endpoint is set, but its key isn\'t saved yet. <a href="' + esc(s.settings) + '">Add the key</a></p>';
+        return '<h3 class="tm-publish-h">Send to MediaTailor</h3>'
+            + '<p class="tm-publish-send-note">Sends the saved schedule to <strong>' + esc(s.host) + '</strong> for the AWS channel <strong>' + esc(s.channel) + '</strong>. Check only tests it and changes nothing.</p>'
+            + '<p class="tm-publish-send"><button type="button" class="tm-btn" data-send="1">Check</button><button type="button" class="tm-btn is-primary" data-send="0"' + (d.errors ? ' disabled title="Fix the problems above first"' : '') + '>Publish</button><span class="tm-muted" data-send-wait hidden></span></p>'
+            + '<div class="tm-publish-result" data-send-result role="status" aria-live="polite"></div>';
+    }
+    function sendResult(r) {
+        var li = function (x) { return '<li>' + esc(x) + '</li>'; };
+        return '<p class="tm-publish-result-head"><span class="tm-dot is-' + (r.ok ? 'ok' : 'bad') + '"></span><strong>' + esc(r.title) + '</strong></p>'
+            + (r.lines && r.lines.length ? '<ul>' + r.lines.map(li).join('') + '</ul>' : '')
+            + (r.errors && r.errors.length ? '<ul class="tm-publish-result-errors">' + r.errors.map(li).join('') + (r.more ? li('And ' + r.more + ' more.') : '') + '</ul>' : '');
+    }
+    function runSend(box, dry) {
+        var btns = [].slice.call(box.querySelectorAll('[data-send]')), wait = box.querySelector('[data-send-wait]'), out = box.querySelector('[data-send-result]');
+        var was = btns.map(function (b) { return b.disabled; });
+        btns.forEach(function (b) { b.disabled = true; });
+        wait.hidden = false; wait.textContent = (dry ? 'Checking' : 'Publishing') + '… this can take up to a minute.';
+        out.innerHTML = '';
+        var done = function (r) { btns.forEach(function (b, i) { b.disabled = was[i]; }); wait.hidden = true; out.innerHTML = sendResult(r); };
+        // If Telemetry itself gives no answer, a check still changed nothing, but a publish may have gone through.
+        var unsure = dry ? 'Nothing was changed.' : 'It isn\'t known whether the schedule was accepted. Run Check to see what the endpoint has now.';
+        post('telemetry_publish_send', { channel: channel, dry_run: dry ? '1' : '0' }).then(function (j) {
+            if (j && j.success && j.data) done(j.data);
+            else done({ ok: false, title: 'The request was not sent', lines: ['Reload the page and try again.', 'Nothing was changed.'] });
+        }).catch(function () { done({ ok: false, title: 'Telemetry gave no answer', lines: [unsure] }); });
+    }
     function showPublish() {
         var ov = overlay('tm-publish-overlay', 'Publish');
         ov.box.innerHTML = '<p class="tm-publish-wait">Checking the saved schedule…</p>';
@@ -221,11 +252,14 @@
             ov.box.innerHTML = '<header class="tm-publish-head"><span class="tm-dot is-' + (d.errors ? 'bad' : (d.warnings ? 'warn' : 'ok')) + '"></span><h2>' + esc(head) + '</h2><button type="button" class="tm-icon" data-x aria-label="Close">&times;</button></header>'
                 + '<p class="tm-muted" style="margin:0 0 10px">' + esc(d.name) + ' · the schedule as last saved</p>'
                 + '<ul class="tm-publish-checks">' + d.checks.map(function (c) { return '<li><span class="tm-dot is-' + dot[c.level] + '"></span><span>' + esc(c.text) + (c.fix && c.level !== 'ok' ? ' <a href="' + esc(c.fix.url) + '">' + esc(c.fix.label) + '</a>' : '') + '</span></li>'; }).join('') + '</ul>'
+                + sendSection(d)
                 + '<h3 class="tm-publish-h">Links to share</h3>'
                 + '<ul class="tm-publish-links">' + d.links.map(function (l, i) { return '<li><div><strong>' + esc(l.label) + '</strong><span class="tm-muted">' + esc(l.hint) + '</span></div><input type="text" readonly value="' + esc(l.url) + '" aria-label="' + esc(l.label) + ' link" id="tm-pl-' + i + '"><button type="button" class="tm-btn is-small" data-copy-link="tm-pl-' + i + '">Copy</button><a class="tm-btn is-small" href="' + esc(l.url) + '" target="_blank" rel="noopener">Open</a></li>'; }).join('') + '</ul>'
                 + '<p class="tm-hint" style="margin:10px 0 0">Each link always gives the latest saved schedule, so you share it once. Anyone with a link can read that feed. Run Pre-flight for a full check of every video.</p>';
             ov.box.querySelector('[data-x]').addEventListener('click', ov.close);
             ov.box.addEventListener('click', function (e) {
+                var sb = e.target.closest('[data-send]');
+                if (sb) { if (!sb.disabled) runSend(ov.box, sb.getAttribute('data-send') === '1'); return; }
                 var b = e.target.closest('[data-copy-link]'); if (!b) return;
                 var inp = document.getElementById(b.getAttribute('data-copy-link')); inp.select();
                 var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
